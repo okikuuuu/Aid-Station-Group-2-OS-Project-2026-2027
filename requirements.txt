@@ -1,0 +1,2 @@
+# This application uses standard Python 3.11 libraries (threading, sqlite3, http.server, json, uuid).
+# No external pip dependencies are required to run!

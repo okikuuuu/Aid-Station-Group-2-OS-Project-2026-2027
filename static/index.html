@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#FFC629">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <title>Aid Station Resource Management</title>
+  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- ======================================================== -->
+  <!-- GLOBAL SHARE LINK BANNER (SHOWN WHEN TUNNEL IS ACTIVE)   -->
+  <!-- ======================================================== -->
+  <div id="global-share-banner" class="global-share-banner">
+    <div class="share-banner-content">
+      <span class="share-badge">🌐 GLOBAL 4G/5G LINK</span>
+      <span class="share-text">Share with Volunteers (WhatsApp/SMS):</span>
+      <input type="text" id="share-link-input" class="share-link-input" readonly value="Connecting global link... please wait 5-10s">
+      <button class="btn btn-sm btn-primary" id="btn-copy-link" onclick="copyWhatsAppLink()">
+        📋 Copy WhatsApp Link
+      </button>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- SCREEN 1: ROLE SELECTION & ACCESS GATEKEEPER             -->
+  <!-- ======================================================== -->
+  <div id="screen-role-selection" class="screen-container">
+    <div class="role-modal-card">
+      <div class="role-header">
+        <div class="role-logo-badge">AID STATION</div>
+        <h1>Select Your Station</h1>
+        <p class="role-subtitle">Choose your assigned station to begin. Station D manages the vault and approvals.</p>
+      </div>
+
+      <div class="role-cards-grid">
+        <!-- Station A Card -->
+        <div class="role-card" id="card-station-a">
+          <div class="role-icon">🥇</div>
+          <h3>Station A</h3>
+          <p class="role-desc">Checkpoint and Nourishment</p>
+          <button type="button" id="btn-select-station-a" class="btn btn-primary btn-block" onclick="openStationRegisterModal('A', 'Aid Station A')">Join Station A</button>
+        </div>
+
+        <!-- Station B Card -->
+        <div class="role-card" id="card-station-b">
+          <div class="role-icon">🥈</div>
+          <h3>Station B</h3>
+          <p class="role-desc">Checkpoint and Nourishment</p>
+          <button type="button" id="btn-select-station-b" class="btn btn-primary btn-block" onclick="openStationRegisterModal('B', 'Aid Station B')">Join Station B</button>
+        </div>
+
+        <!-- Station C Card -->
+        <div class="role-card" id="card-station-c">
+          <div class="role-icon">🥉</div>
+          <h3>Station C</h3>
+          <p class="role-desc">Checkpoint and Nourishment</p>
+          <button type="button" id="btn-select-station-c" class="btn btn-primary btn-block" onclick="openStationRegisterModal('C', 'Aid Station C')">Join Station C</button>
+        </div>
+
+        <!-- Station D Card (Admin) -->
+        <div class="role-card role-card-admin" id="card-station-d">
+          <div class="role-icon">🔐</div>
+          <h3>Station D</h3>
+          <p class="role-desc">Vault & Master Control</p>
+          <button type="button" id="btn-enter-station-d" class="btn btn-dark btn-block" onclick="openAdminLoginModal()">Enter Station D</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- SCREEN 2: DEDICATED STATION FIELD VIEW (STATIONS A, B, C)-->
+  <!-- ======================================================== -->
+  <div id="screen-station-view" class="screen-container" style="display: none;">
+    <div class="app-container">
+      <!-- Station Top Bar -->
+      <header class="header">
+        <div class="header-left">
+          <div class="logo-badge" id="station-badge-id">STATION A</div>
+          <div>
+            <h1 id="station-view-name">Aid Station A</h1>
+            <p class="subtitle">Operator: <strong id="station-view-operator">Field Volunteer</strong> • Mode: Field Consumer</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="status-indicator-pill" id="station-view-mutex">MUTEX: UNLOCKED</div>
+          <button class="btn btn-outline" onclick="logoutCurrentRole()">
+            <span class="icon">🚪</span> Switch Station / Exit
+          </button>
+        </div>
+      </header>
+
+      <!-- Low Stock Warning Banner -->
+      <div id="station-warning-banner" class="alert-banner" style="display: none;">
+        <span class="alert-icon">⚠️</span>
+        <div class="alert-text">
+          <strong id="banner-warning-title">LOW STOCK ALERT</strong>
+          <span id="banner-warning-desc">One or more items are below safe thresholds. Signal sent to Station D!</span>
+        </div>
+      </div>
+
+      <!-- Station Stock Control Cards -->
+      <div class="section-divider">
+        <h2>Station Inventory Management</h2>
+        <p>Record items taken by runners. Use single-tap buttons or enter custom amounts. All actions synchronize through this station's Mutex.</p>
+      </div>
+
+      <div class="station-items-grid">
+        <!-- 1. Water / Drinks Item Card -->
+        <div class="card item-control-card" id="card-item-drinks">
+          <div class="item-card-header">
+            <div class="item-title">
+              <span class="item-icon-big">💧</span>
+              <div>
+                <h3>Water & Drinks</h3>
+                <span class="item-sub">Hydration Supply</span>
+              </div>
+            </div>
+            <div class="item-stock-badge">
+              <span class="stock-number" id="st-drinks-count">--</span>
+              <span class="stock-label">units</span>
+            </div>
+          </div>
+          <div class="item-card-body">
+            <div class="threshold-tag">Threshold: <span id="st-drinks-thresh">8</span> units</div>
+            
+            <div class="item-control-row">
+              <button class="btn btn-take-single" onclick="stationTake('drinks', 1)">
+                💧 -1 Tap
+              </button>
+              
+              <div class="manual-input-group">
+                <input type="number" id="input-take-drinks" class="num-input" min="1" step="1" placeholder="Qty (e.g. 5)" onkeypress="handleEnterTake(event, 'drinks')">
+                <button class="btn btn-primary btn-take-batch" onclick="stationTakeFromInput('drinks')">
+                  Remove
+                </button>
+              </div>
+            </div>
+            <span class="input-hint">Numbers only. Deducts typed amount atomically.</span>
+          </div>
+        </div>
+
+        <!-- 2. Snacks Item Card -->
+        <div class="card item-control-card" id="card-item-snacks">
+          <div class="item-card-header">
+            <div class="item-title">
+              <span class="item-icon-big">🍌</span>
+              <div>
+                <h3>Nutrition Snacks</h3>
+                <span class="item-sub">Energy Bars & Fruits</span>
+              </div>
+            </div>
+            <div class="item-stock-badge">
+              <span class="stock-number" id="st-snacks-count">--</span>
+              <span class="stock-label">units</span>
+            </div>
+          </div>
+          <div class="item-card-body">
+            <div class="threshold-tag">Threshold: <span id="st-snacks-thresh">6</span> units</div>
+            
+            <div class="item-control-row">
+              <button class="btn btn-take-single" onclick="stationTake('snacks', 1)">
+                🍌 -1 Tap
+              </button>
+              
+              <div class="manual-input-group">
+                <input type="number" id="input-take-snacks" class="num-input" min="1" step="1" placeholder="Qty (e.g. 5)" onkeypress="handleEnterTake(event, 'snacks')">
+                <button class="btn btn-primary btn-take-batch" onclick="stationTakeFromInput('snacks')">
+                  Remove
+                </button>
+              </div>
+            </div>
+            <span class="input-hint">Numbers only. Deducts typed amount atomically.</span>
+          </div>
+        </div>
+
+        <!-- 3. Medications / Energy Gels Item Card -->
+        <div class="card item-control-card" id="card-item-meds">
+          <div class="item-card-header">
+            <div class="item-title">
+              <span class="item-icon-big">💊</span>
+              <div>
+                <h3>Meds & Energy Gels</h3>
+                <span class="item-sub">Electrolytes & First Aid</span>
+              </div>
+            </div>
+            <div class="item-stock-badge">
+              <span class="stock-number" id="st-meds-count">--</span>
+              <span class="stock-label">units</span>
+            </div>
+          </div>
+          <div class="item-card-body">
+            <div class="threshold-tag">Threshold: <span id="st-meds-thresh">4</span> units</div>
+            
+            <div class="item-control-row">
+              <button class="btn btn-take-single" onclick="stationTake('meds', 1)">
+                💊 -1 Tap
+              </button>
+              
+              <div class="manual-input-group">
+                <input type="number" id="input-take-meds" class="num-input" min="1" step="1" placeholder="Qty (e.g. 5)" onkeypress="handleEnterTake(event, 'meds')">
+                <button class="btn btn-primary btn-take-batch" onclick="stationTakeFromInput('meds')">
+                  Remove
+                </button>
+              </div>
+            </div>
+            <span class="input-hint">Numbers only. Deducts typed amount atomically.</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Restock Request Card -->
+      <div class="card restock-request-card">
+        <div class="card-header">
+          <div class="title-with-icon">
+            <span class="card-icon">📩</span>
+            <div>
+              <h2>Request Supplies from Station D</h2>
+              <span class="concept-tag tag-cond">Station D Condition Variable Alert</span>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <p class="description">
+            If your station anticipates peak traffic or items are running low, submit a restock request. Station D is the only authorized entity that can approve and dispatch vault supplies.
+          </p>
+          <div class="request-form-row">
+            <div class="form-group">
+              <label>Select Item:</label>
+              <select id="req-item-select" class="form-select">
+                <option value="drinks">Water & Drinks</option>
+                <option value="snacks">Nutrition Snacks</option>
+                <option value="meds">Meds & Energy Gels</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Amount Requested:</label>
+              <input type="number" id="req-amount-input" class="num-input" min="5" max="100" value="20" step="5">
+            </div>
+            <div class="form-group form-action">
+              <button class="btn btn-primary" onclick="submitRestockRequest()">
+                🚀 Submit Restock Request to Station D
+              </button>
+            </div>
+          </div>
+          <div id="station-req-feedback" class="feedback-msg" style="display: none;"></div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <p>Operating Systems Project • Group 2 • Aid Station Client View (Protected by Station Mutex)</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- SCREEN 3: STATION D (MASTER TERMINAL & VAULT CONTROLLER) -->
+  <!-- ======================================================== -->
+  <div id="screen-admin-view" class="screen-container" style="display: none;">
+    <div class="app-container">
+      <!-- Admin Header -->
+      <header class="header header-admin">
+        <div class="header-left">
+          <div class="logo-badge badge-purple">STATION D MASTER</div>
+          <div>
+            <h1>Central Command & Vault Operator</h1>
+            <p class="subtitle">Sole Authorized Entity for Stock Distribution & Database Tracking</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <button id="btn-toggle-auto" class="btn btn-secondary">
+            Mode: <strong id="admin-mode-text" style="color: var(--color-amber);">Manual Approval</strong>
+          </button>
+          <button class="btn btn-outline" onclick="openInitialSetupModal()">
+            ⚙️ Vault Setup
+          </button>
+          <button class="btn btn-outline" onclick="logoutCurrentRole()">
+            🚪 Lock & Exit
+          </button>
+        </div>
+      </header>
+
+      <!-- Admin Navigation Tabs -->
+      <div class="admin-nav-tabs">
+        <button class="tab-btn active" data-tab="tab-overview" onclick="switchAdminTab('tab-overview')">
+          📊 Live Overview & Vault
+        </button>
+        <button class="tab-btn" data-tab="tab-approvals" onclick="switchAdminTab('tab-approvals')">
+          🔔 Approvals & Requests <span class="badge badge-red" id="nav-badge-requests" style="display: none;">0</span>
+        </button>
+        <button class="tab-btn" data-tab="tab-database" onclick="switchAdminTab('tab-database')">
+          🗄️ Database Audit & Tracking
+        </button>
+        <button class="tab-btn" data-tab="tab-os-telemetry" onclick="switchAdminTab('tab-os-telemetry')">
+          ⚡ OS Concurrency & Deadlock Proof
+        </button>
+      </div>
+
+      <!-- =================================================== -->
+      <!-- TAB 1: LIVE OVERVIEW & VAULT                       -->
+      <!-- =================================================== -->
+      <div id="tab-overview" class="tab-content active">
+        <!-- Telemetry Row -->
+        <section class="telemetry-banner">
+          <div class="telemetry-card">
+            <div class="tel-label">VAULT MUTEX</div>
+            <div class="tel-val" id="adm-tel-vault"><span class="badge badge-green">UNLOCKED</span></div>
+          </div>
+          <div class="telemetry-card">
+            <div class="tel-label">OPERATOR THREAD</div>
+            <div class="tel-val" id="adm-tel-operator"><span class="badge badge-blue">SLEEPING (cond.wait)</span></div>
+          </div>
+          <div class="telemetry-card">
+            <div class="tel-label">STATION A MUTEX</div>
+            <div class="tel-val" id="adm-tel-mutex-A"><span class="badge badge-green">UNLOCKED</span></div>
+          </div>
+          <div class="telemetry-card">
+            <div class="tel-label">STATION B MUTEX</div>
+            <div class="tel-val" id="adm-tel-mutex-B"><span class="badge badge-green">UNLOCKED</span></div>
+          </div>
+          <div class="telemetry-card">
+            <div class="tel-label">STATION C MUTEX</div>
+            <div class="tel-val" id="adm-tel-mutex-C"><span class="badge badge-green">UNLOCKED</span></div>
+          </div>
+          <div class="telemetry-card">
+            <div class="tel-label">DEADLOCK STATUS</div>
+            <div class="tel-val"><span class="badge badge-purple">NO CIRCULAR WAIT (FREE)</span></div>
+          </div>
+        </section>
+
+        <!-- Central Vault Panel -->
+        <div class="card vault-card">
+          <div class="card-header">
+            <div class="title-with-icon">
+              <span class="card-icon">🏦</span>
+              <div>
+                <h2>Central Vault (The Bank)</h2>
+                <span class="concept-tag tag-sem">Bounded by Counting Semaphores</span>
+              </div>
+            </div>
+            <span class="status-indicator badge badge-green" id="adm-vault-lock-badge">Mutex Free</span>
+          </div>
+          <div class="card-body">
+            <div class="resource-gauges">
+              <!-- Drinks -->
+              <div class="gauge-item">
+                <div class="gauge-head">
+                  <span class="res-name"><span class="res-icon">💧</span> Drinks / Water</span>
+                  <div class="gauge-actions">
+                    <span class="res-count" id="adm-vault-drinks-count">-- / --</span>
+                    <button class="btn btn-xs btn-outline" onclick="replenishVault('drinks', 50)">+50 Replenish</button>
+                  </div>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill fill-blue" id="adm-vault-drinks-fill" style="width: 100%;"></div>
+                </div>
+                <div class="sem-tag">Counting Semaphore: <strong id="adm-sem-drinks">--</strong> available</div>
+              </div>
+
+              <!-- Snacks -->
+              <div class="gauge-item">
+                <div class="gauge-head">
+                  <span class="res-name"><span class="res-icon">🍌</span> Nutrition Snacks</span>
+                  <div class="gauge-actions">
+                    <span class="res-count" id="adm-vault-snacks-count">-- / --</span>
+                    <button class="btn btn-xs btn-outline" onclick="replenishVault('snacks', 50)">+50 Replenish</button>
+                  </div>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill fill-amber" id="adm-vault-snacks-fill" style="width: 100%;"></div>
+                </div>
+                <div class="sem-tag">Counting Semaphore: <strong id="adm-sem-snacks">--</strong> available</div>
+              </div>
+
+              <!-- Meds -->
+              <div class="gauge-item">
+                <div class="gauge-head">
+                  <span class="res-name"><span class="res-icon">💊</span> Meds & Energy Gels</span>
+                  <div class="gauge-actions">
+                    <span class="res-count" id="adm-vault-meds-count">-- / --</span>
+                    <button class="btn btn-xs btn-outline" onclick="replenishVault('meds', 50)">+50 Replenish</button>
+                  </div>
+                </div>
+                <div class="progress-bar">
+                  <div class="progress-fill fill-emerald" id="adm-vault-meds-fill" style="width: 100%;"></div>
+                </div>
+                <div class="sem-tag">Counting Semaphore: <strong id="adm-sem-meds">--</strong> available</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aid Stations Live Overview Cards -->
+        <div class="section-divider">
+          <h2>Active Aid Stations Telemetry</h2>
+          <p>Real-time view of field stations. Station D alone has authority to allocate inventory.</p>
+        </div>
+
+        <div class="stations-grid">
+          <!-- Station A -->
+          <div class="card station-card" id="adm-card-A">
+            <div class="station-header">
+              <div>
+                <h3>Station A</h3>
+                <span class="station-meta">Checkpoint and Nourishment</span>
+              </div>
+              <span class="mutex-badge" id="adm-mutex-badge-A">MUTEX: FREE</span>
+            </div>
+            <div class="station-body">
+              <div class="stock-row" id="adm-row-A-drinks">
+                <span class="item-name">💧 Drinks</span>
+                <span class="item-num" id="adm-A-drinks">--</span>
+              </div>
+              <div class="stock-row" id="adm-row-A-snacks">
+                <span class="item-name">🍌 Snacks</span>
+                <span class="item-num" id="adm-A-snacks">--</span>
+              </div>
+              <div class="stock-row" id="adm-row-A-meds">
+                <span class="item-name">💊 Meds</span>
+                <span class="item-num" id="adm-A-meds">--</span>
+              </div>
+              <div class="direct-dispatch-box">
+                <button class="btn btn-sm btn-primary btn-block" onclick="openDirectDispatchModal('A')">
+                  ⚡ Manual Restock Dispatch
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Station B -->
+          <div class="card station-card" id="adm-card-B">
+            <div class="station-header">
+              <div>
+                <h3>Station B</h3>
+                <span class="station-meta">Checkpoint and Nourishment</span>
+              </div>
+              <span class="mutex-badge" id="adm-mutex-badge-B">MUTEX: FREE</span>
+            </div>
+            <div class="station-body">
+              <div class="stock-row" id="adm-row-B-drinks">
+                <span class="item-name">💧 Drinks</span>
+                <span class="item-num" id="adm-B-drinks">--</span>
+              </div>
+              <div class="stock-row" id="adm-row-B-snacks">
+                <span class="item-name">🍌 Snacks</span>
+                <span class="item-num" id="adm-B-snacks">--</span>
+              </div>
+              <div class="stock-row" id="adm-row-B-meds">
+                <span class="item-name">💊 Meds</span>
+                <span class="item-num" id="adm-B-meds">--</span>
+              </div>
+              <div class="direct-dispatch-box">
+                <button class="btn btn-sm btn-primary btn-block" onclick="openDirectDispatchModal('B')">
+                  ⚡ Manual Restock Dispatch
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Station C -->
+          <div class="card station-card" id="adm-card-C">
+            <div class="station-header">
+              <div>
+                <h3>Station C</h3>
+                <span class="station-meta">Checkpoint and Nourishment</span>
+              </div>
+              <span class="mutex-badge" id="adm-mutex-badge-C">MUTEX: FREE</span>
+            </div>
+            <div class="station-body">
+              <div class="stock-row" id="adm-row-C-drinks">
+                <span class="item-name">💧 Drinks</span>
+                <span class="item-num" id="adm-C-drinks">--</span>
+              </div>
+              <div class="stock-row" id="adm-row-C-snacks">
+                <span class="item-name">🍌 Snacks</span>
+                <span class="item-num" id="adm-C-snacks">--</span>
+              </div>
+              <div class="stock-row" id="adm-row-C-meds">
+                <span class="item-name">💊 Meds</span>
+                <span class="item-num" id="adm-C-meds">--</span>
+              </div>
+              <div class="direct-dispatch-box">
+                <button class="btn btn-sm btn-primary btn-block" onclick="openDirectDispatchModal('C')">
+                  ⚡ Manual Restock Dispatch
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================== -->
+      <!-- TAB 2: PENDING APPROVALS & REQUESTS                -->
+      <!-- =================================================== -->
+      <div id="tab-approvals" class="tab-content">
+        <!-- 1. Station Operator Registration Requests -->
+        <div class="card">
+          <div class="card-header">
+            <div class="title-with-icon">
+              <span class="card-icon">👥</span>
+              <div>
+                <h2>Station Operator Registration Requests</h2>
+                <span class="concept-tag tag-cond">Station D Authorization Gate</span>
+              </div>
+            </div>
+            <span class="count-pill" id="adm-pending-regs-count">0 Pending</span>
+          </div>
+          <div class="card-body">
+            <p class="description">Station D is the only entity that can authorize volunteer operators to join and manage Station A, B, or C.</p>
+            <div id="adm-registrations-container" class="table-responsive">
+              <div class="empty-state">No pending operator registrations.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Restock Requests & Low-Stock Alerts -->
+        <div class="card" style="margin-top: 20px;">
+          <div class="card-header">
+            <div class="title-with-icon">
+              <span class="card-icon">🔔</span>
+              <div>
+                <h2>Low-Stock Alerts & Restock Requests</h2>
+                <span class="concept-tag tag-cond">Condition Variable Wakeup Queue</span>
+              </div>
+            </div>
+            <span class="count-pill" id="adm-pending-restocks-count">0 Alerts</span>
+          </div>
+          <div class="card-body">
+            <p class="description">Station D specifies the exact quantity to distribute. Approvals execute atomic transfer under Vault and Station Mutexes.</p>
+            <div id="adm-restock-requests-container" class="alerts-list">
+              <div class="empty-state">No pending alerts. All aid stations are currently operating within threshold limits.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================== -->
+      <!-- TAB 3: DATABASE AUDIT & DATA TRACKING               -->
+      <!-- =================================================== -->
+      <div id="tab-database" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <div class="title-with-icon">
+              <span class="card-icon">🗄️</span>
+              <div>
+                <h2>Persistent SQLite Audit Database</h2>
+                <span class="concept-tag tag-log">Exclusive to Station D • Non-Repudiation Audit Trail</span>
+              </div>
+            </div>
+            <div class="header-actions">
+              <a href="/api/database/export_csv" class="btn btn-sm btn-primary" id="btn-export-csv" target="_blank">
+                📥 Export CSV
+              </a>
+              <button class="btn btn-sm btn-outline" onclick="loadDatabaseAuditLogs()">
+                🔄 Refresh
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="description">
+              Every single inventory deduction, restock, initial allocation, and registration is permanently recorded. Data tracking guarantees zero stock anomalies and proves zero deadlocks occurred.
+            </p>
+
+            <div class="table-filter-bar">
+              <label>Filter by Station:</label>
+              <select id="db-filter-station" class="form-select" onchange="loadDatabaseAuditLogs()">
+                <option value="">All Stations & Vault</option>
+                <option value="A">Station A</option>
+                <option value="B">Station B</option>
+                <option value="C">Station C</option>
+                <option value="VAULT">Central Vault</option>
+              </select>
+            </div>
+
+            <div class="table-responsive db-table-container">
+              <table class="audit-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Timestamp</th>
+                    <th>Station</th>
+                    <th>Item</th>
+                    <th>Change</th>
+                    <th>Balance</th>
+                    <th>Action</th>
+                    <th>Operator / Thread</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="db-audit-tbody">
+                  <tr><td colspan="9" class="text-center">Loading audit records from SQLite...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================================================== -->
+      <!-- TAB 4: OS CONCURRENCY & DEADLOCK PROOF             -->
+      <!-- =================================================== -->
+      <div id="tab-os-telemetry" class="tab-content">
+        <div class="grid-2-col">
+          <!-- Coffman Conditions Table -->
+          <div class="card">
+            <div class="card-header">
+              <div class="title-with-icon">
+                <span class="card-icon">🛡️</span>
+                <div>
+                  <h2>Deadlock Avoidance Architecture</h2>
+                  <span class="concept-tag tag-deadlock">Coffman Conditions Proof</span>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <table class="coffman-table">
+                <thead>
+                  <tr>
+                    <th>Coffman Condition</th>
+                    <th>System Implementation</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>1. Mutual Exclusion</strong></td>
+                    <td>Protected via Station & Vault Mutex Locks</td>
+                    <td><span class="badge badge-green">Enforced</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>2. Hold & Wait</strong></td>
+                    <td>Runners request one station at a time. Stations never request from each other.</td>
+                    <td><span class="badge badge-green">Prevented</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>3. No Preemption</strong></td>
+                    <td>Only the lock holder releases the lock after completing atomic transfer.</td>
+                    <td><span class="badge badge-green">Enforced</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>4. Circular Wait</strong></td>
+                    <td>Strict lock hierarchy: <code>Vault Mutex &rarr; Station Mutex</code>. Centralized Station D Banker.</td>
+                    <td><span class="badge badge-purple">MATHEMATICALLY ELIMINATED</span></td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="summary-note">
+                Because Station D is the <em>sole</em> entity that modifies station inventories and follows a strict hierarchical locking sequence, circular wait dependencies are physically and mathematically impossible.
+              </p>
+            </div>
+          </div>
+
+          <!-- Live Concurrency Trace -->
+          <div class="card">
+            <div class="card-header">
+              <div class="title-with-icon">
+                <span class="card-icon">💻</span>
+                <div>
+                  <h2>Live OS Execution Trace</h2>
+                  <span class="concept-tag tag-log">Real-Time Thread Log</span>
+                </div>
+              </div>
+              <button class="btn btn-xs btn-outline" id="btn-clear-log">Clear</button>
+            </div>
+            <div class="card-body">
+              <div class="console-box" id="console-logs">
+                <div class="log-line log-info">[00:00:00.000] System initialized. Ready.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Concurrency Stress Test Simulator -->
+        <div class="card stress-card" style="margin-top: 20px;">
+          <div class="card-header">
+            <div class="title-with-icon">
+              <span class="card-icon">⚡</span>
+              <div>
+                <h2>Concurrency & Race Condition Laboratory</h2>
+                <span class="concept-tag tag-rush">Multi-Threaded Peak Traffic Stress Test</span>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <p class="description">
+              Simulate peak marathon traffic by spawning concurrent runner threads hitting aid stations simultaneously. Compare execution with Mutex protection versus without Mutex to demonstrate race conditions and lost updates.
+            </p>
+            <div class="stress-controls-grid">
+              <div class="control-group">
+                <label>Runner Threads: <strong id="runner-val-display">30</strong></label>
+                <input type="range" id="slider-runners" min="5" max="100" value="30" step="5">
+              </div>
+              <div class="control-group">
+                <label>Resource:</label>
+                <select id="stress-item-select" class="form-select">
+                  <option value="drinks">Drinks / Water</option>
+                  <option value="snacks">Nutrition Snacks</option>
+                  <option value="meds">Meds & Energy Gels</option>
+                </select>
+              </div>
+              <div class="control-group checkbox-group">
+                <label class="toggle-container">
+                  <input type="checkbox" id="check-use-mutex" checked>
+                  <span class="toggle-slider"></span>
+                  <span class="toggle-label"><strong>Enable Mutex Locks</strong></span>
+                </label>
+                <span class="hint-text">Turn off to expose un-synchronized lost updates.</span>
+              </div>
+              <div class="control-group">
+                <button id="btn-launch-rush" class="btn btn-primary btn-block">
+                  🚀 Launch Peak Runner Rush
+                </button>
+              </div>
+            </div>
+
+            <div id="stress-result-banner" class="stress-result" style="display: none;">
+              <div class="result-header" id="result-title">Result</div>
+              <div class="result-details" id="result-details"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <p>Operating Systems Project • Group 2 • Station D Master Terminal (Central Vault & Banker)</p>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ======================================================== -->
+  <!-- MODALS                                                   -->
+  <!-- ======================================================== -->
+
+  <!-- 1. Station D Admin Password Login Modal -->
+  <div class="modal-overlay" id="modal-admin-login" style="display: none;">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3>🔒 Station D Login</h3>
+        <button class="btn-close" onclick="closeModal('modal-admin-login')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="description">Enter the Station D password to access the Vault and Master Controls.</p>
+        <div class="form-group" style="margin-top: 10px;">
+          <label>Master Password:</label>
+          <input type="password" id="input-admin-password" class="form-input" placeholder="Enter password" onkeypress="handleEnterAdminLogin(event)">
+        </div>
+        <div id="admin-login-error" class="error-msg" style="display: none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modal-admin-login')">Cancel</button>
+        <button class="btn btn-dark" onclick="submitAdminLogin()">Unlock Station D</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Station A/B/C Registration Modal -->
+  <div class="modal-overlay" id="modal-station-register" style="display: none;">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3 id="register-modal-title">Join Station</h3>
+        <button class="btn-close" onclick="closeModal('modal-station-register')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="description">Station D must authorize all station operators before you can access this station's inventory.</p>
+        <div class="form-group" style="margin-top: 10px;">
+          <label>Your Name / Volunteer ID:</label>
+          <input type="text" id="input-operator-name" class="form-input" placeholder="e.g. Volunteer Alex" onkeypress="handleEnterRegister(event)">
+        </div>
+        <div id="register-error" class="error-msg" style="display: none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modal-station-register')">Cancel</button>
+        <button class="btn btn-primary" onclick="submitStationRegistration()">Submit Access Request</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Waiting for Station D Approval Modal -->
+  <div class="modal-overlay" id="modal-waiting-approval" style="display: none;">
+    <div class="modal-box modal-sm text-center">
+      <div class="modal-body" style="padding: 30px 20px;">
+        <div class="pulsing-spinner"></div>
+        <h3 style="margin-top: 16px;">Awaiting Station D Approval</h3>
+        <p class="description" style="margin-top: 8px;">
+          Your request to operate <strong id="waiting-station-name">Station</strong> as <strong id="waiting-operator-name">Operator</strong> has been sent to Station D.
+        </p>
+        <div class="approval-polling-status">
+          <span class="pulsing-dot"></span> Listening for approval signal...
+        </div>
+        <button class="btn btn-outline btn-sm" style="margin-top: 20px;" onclick="cancelRegistrationWait()">Cancel Request</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Station D Direct Restock Dispatch Modal -->
+  <div class="modal-overlay" id="modal-direct-dispatch" style="display: none;">
+    <div class="modal-box modal-sm">
+      <div class="modal-header">
+        <h3 id="dispatch-modal-title">Manual Restock Dispatch</h3>
+        <button class="btn-close" onclick="closeModal('modal-direct-dispatch')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Resource to Transfer:</label>
+          <select id="dispatch-item-select" class="form-select">
+            <option value="drinks">Drinks / Water</option>
+            <option value="snacks">Nutrition Snacks</option>
+            <option value="meds">Meds & Energy Gels</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Quantity to Transfer from Vault:</label>
+          <input type="number" id="dispatch-amount-input" class="num-input" min="5" max="100" value="20" step="5">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('modal-direct-dispatch')">Cancel</button>
+        <button class="btn btn-primary" onclick="executeDirectDispatch()">⚡ Transfer from Vault</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Initial Vault Setup Modal -->
+  <div class="modal-overlay" id="setup-modal" style="display: none;">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>Configure Initial Vault & Station Allocations</h3>
+        <button class="btn-close" onclick="closeModal('setup-modal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-section">
+          <h4>1. Central Vault Initial Reserve</h4>
+          <div class="input-grid-3">
+            <div><label>Drinks:</label><input type="number" id="inp-vault-drinks" value="200" min="50"></div>
+            <div><label>Snacks:</label><input type="number" id="inp-vault-snacks" value="200" min="50"></div>
+            <div><label>Meds:</label><input type="number" id="inp-vault-meds" value="100" min="20"></div>
+          </div>
+        </div>
+        <div class="modal-section">
+          <h4>2. Station A Initial Allocation</h4>
+          <div class="input-grid-3">
+            <div><label>Drinks:</label><input type="number" id="inp-a-drinks" value="40" min="0"></div>
+            <div><label>Snacks:</label><input type="number" id="inp-a-snacks" value="30" min="0"></div>
+            <div><label>Meds:</label><input type="number" id="inp-a-meds" value="15" min="0"></div>
+          </div>
+        </div>
+        <div class="modal-section">
+          <h4>3. Station B Initial Allocation</h4>
+          <div class="input-grid-3">
+            <div><label>Drinks:</label><input type="number" id="inp-b-drinks" value="50" min="0"></div>
+            <div><label>Snacks:</label><input type="number" id="inp-b-snacks" value="40" min="0"></div>
+            <div><label>Meds:</label><input type="number" id="inp-b-meds" value="20" min="0"></div>
+          </div>
+        </div>
+        <div class="modal-section">
+          <h4>4. Station C Initial Allocation</h4>
+          <div class="input-grid-3">
+            <div><label>Drinks:</label><input type="number" id="inp-c-drinks" value="40" min="0"></div>
+            <div><label>Snacks:</label><input type="number" id="inp-c-snacks" value="30" min="0"></div>
+            <div><label>Meds:</label><input type="number" id="inp-c-meds" value="15" min="0"></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('setup-modal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveInitialSetup()">Apply & Reset Stocks</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=13"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Runtime SQLite database & logs
+aid_station.db
+*.db-journal
+*.log
+
+# Local secrets & large tunnel binary (download cloudflared separately if needed)
+password.txt
+cloudflared.exe
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
