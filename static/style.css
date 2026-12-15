@@ -780,13 +780,29 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
 .gauge-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.vault-add-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vault-qty-input {
+  width: 72px;
+  padding: 4px 8px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
 }
 
 .res-name {

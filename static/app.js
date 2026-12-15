@@ -352,7 +352,7 @@ function copyWhatsAppLink() {
 
   navigator.clipboard.writeText(input.value)
     .then(() => {
-      showToast("📋 Link copied! Paste it into WhatsApp for your volunteers.");
+      showToast("📋 Shareable link copied!");
     })
     .catch(() => {
       input.select();
@@ -570,10 +570,33 @@ function replenishVault(item, amount) {
     body: JSON.stringify({ item: item, amount: amount })
   })
     .then(r => r.json())
-    .then(() => {
+    .then(res => {
+      if (res.success) {
+        showToast(`✅ Added +${amount} ${item} to Vault`);
+      } else {
+        alert(res.message || "Failed to replenish Vault");
+      }
       fetchAdminData();
       loadDatabaseAuditLogs();
     });
+}
+
+function replenishVaultFromInput(item) {
+  const inputEl = document.getElementById(`input-vault-add-${item}`);
+  const val = parseInt(inputEl.value);
+  if (isNaN(val) || val <= 0) {
+    alert("Please enter a valid positive number.");
+    inputEl.focus();
+    return;
+  }
+  replenishVault(item, val);
+  inputEl.value = "";
+}
+
+function handleEnterVaultAdd(event, item) {
+  if (event.key === "Enter") {
+    replenishVaultFromInput(item);
+  }
 }
 
 // Load Approvals & Pending Requests for Station D

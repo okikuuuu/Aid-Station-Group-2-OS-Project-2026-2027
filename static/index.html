@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.json">
   <title>Aid Station Resource Management</title>
-  <link rel="stylesheet" href="style.css?v=12">
+  <link rel="stylesheet" href="style.css?v=13">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -20,10 +20,10 @@
   <div id="global-share-banner" class="global-share-banner">
     <div class="share-banner-content">
       <span class="share-badge">🌐 GLOBAL 4G/5G LINK</span>
-      <span class="share-text">Share with Volunteers (WhatsApp/SMS):</span>
+      <span class="share-text">Shareable Link:</span>
       <input type="text" id="share-link-input" class="share-link-input" readonly value="Connecting global link... please wait 5-10s">
       <button class="btn btn-sm btn-primary" id="btn-copy-link" onclick="copyWhatsAppLink()">
-        📋 Copy WhatsApp Link
+        📋 Copy Link
       </button>
     </div>
   </div>
@@ -185,10 +185,10 @@
         <div class="card item-control-card" id="card-item-meds">
           <div class="item-card-header">
             <div class="item-title">
-              <span class="item-icon-big">💊</span>
+              <span class="item-icon-big">🩹</span>
               <div>
-                <h3>Meds & Energy Gels</h3>
-                <span class="item-sub">Electrolytes & First Aid</span>
+                <h3>First Aid Medkit</h3>
+                <span class="item-sub">Medical & First Aid Supplies</span>
               </div>
             </div>
             <div class="item-stock-badge">
@@ -201,7 +201,7 @@
             
             <div class="item-control-row">
               <button class="btn btn-take-single" onclick="stationTake('meds', 1)">
-                💊 -1 Tap
+                🩹 -1 Tap
               </button>
               
               <div class="manual-input-group">
@@ -237,7 +237,7 @@
               <select id="req-item-select" class="form-select">
                 <option value="drinks">Water & Drinks</option>
                 <option value="snacks">Nutrition Snacks</option>
-                <option value="meds">Meds & Energy Gels</option>
+                <option value="meds">First Aid Medkit</option>
               </select>
             </div>
             <div class="form-group">
@@ -355,7 +355,11 @@
                   <span class="res-name"><span class="res-icon">💧</span> Drinks / Water</span>
                   <div class="gauge-actions">
                     <span class="res-count" id="adm-vault-drinks-count">-- / --</span>
-                    <button class="btn btn-xs btn-outline" onclick="replenishVault('drinks', 50)">+50 Replenish</button>
+                    <button class="btn btn-xs btn-outline" onclick="replenishVault('drinks', 50)">+50</button>
+                    <div class="vault-add-group">
+                      <input type="number" id="input-vault-add-drinks" class="num-input vault-qty-input" min="1" step="1" placeholder="Qty" onkeypress="handleEnterVaultAdd(event, 'drinks')">
+                      <button class="btn btn-xs btn-primary" onclick="replenishVaultFromInput('drinks')">+ Add</button>
+                    </div>
                   </div>
                 </div>
                 <div class="progress-bar">
@@ -370,7 +374,11 @@
                   <span class="res-name"><span class="res-icon">🍌</span> Nutrition Snacks</span>
                   <div class="gauge-actions">
                     <span class="res-count" id="adm-vault-snacks-count">-- / --</span>
-                    <button class="btn btn-xs btn-outline" onclick="replenishVault('snacks', 50)">+50 Replenish</button>
+                    <button class="btn btn-xs btn-outline" onclick="replenishVault('snacks', 50)">+50</button>
+                    <div class="vault-add-group">
+                      <input type="number" id="input-vault-add-snacks" class="num-input vault-qty-input" min="1" step="1" placeholder="Qty" onkeypress="handleEnterVaultAdd(event, 'snacks')">
+                      <button class="btn btn-xs btn-primary" onclick="replenishVaultFromInput('snacks')">+ Add</button>
+                    </div>
                   </div>
                 </div>
                 <div class="progress-bar">
@@ -382,10 +390,14 @@
               <!-- Meds -->
               <div class="gauge-item">
                 <div class="gauge-head">
-                  <span class="res-name"><span class="res-icon">💊</span> Meds & Energy Gels</span>
+                  <span class="res-name"><span class="res-icon">🩹</span> First Aid Medkit</span>
                   <div class="gauge-actions">
                     <span class="res-count" id="adm-vault-meds-count">-- / --</span>
-                    <button class="btn btn-xs btn-outline" onclick="replenishVault('meds', 50)">+50 Replenish</button>
+                    <button class="btn btn-xs btn-outline" onclick="replenishVault('meds', 50)">+50</button>
+                    <div class="vault-add-group">
+                      <input type="number" id="input-vault-add-meds" class="num-input vault-qty-input" min="1" step="1" placeholder="Qty" onkeypress="handleEnterVaultAdd(event, 'meds')">
+                      <button class="btn btn-xs btn-primary" onclick="replenishVaultFromInput('meds')">+ Add</button>
+                    </div>
                   </div>
                 </div>
                 <div class="progress-bar">
@@ -423,7 +435,7 @@
                 <span class="item-num" id="adm-A-snacks">--</span>
               </div>
               <div class="stock-row" id="adm-row-A-meds">
-                <span class="item-name">💊 Meds</span>
+                <span class="item-name">🩹 First Aid Medkit</span>
                 <span class="item-num" id="adm-A-meds">--</span>
               </div>
               <div class="direct-dispatch-box">
@@ -453,7 +465,7 @@
                 <span class="item-num" id="adm-B-snacks">--</span>
               </div>
               <div class="stock-row" id="adm-row-B-meds">
-                <span class="item-name">💊 Meds</span>
+                <span class="item-name">🩹 First Aid Medkit</span>
                 <span class="item-num" id="adm-B-meds">--</span>
               </div>
               <div class="direct-dispatch-box">
@@ -483,7 +495,7 @@
                 <span class="item-num" id="adm-C-snacks">--</span>
               </div>
               <div class="stock-row" id="adm-row-C-meds">
-                <span class="item-name">💊 Meds</span>
+                <span class="item-name">🩹 First Aid Medkit</span>
                 <span class="item-num" id="adm-C-meds">--</span>
               </div>
               <div class="direct-dispatch-box">
@@ -694,15 +706,15 @@
             </p>
             <div class="stress-controls-grid">
               <div class="control-group">
-                <label>Runner Threads: <strong id="runner-val-display">30</strong></label>
-                <input type="range" id="slider-runners" min="5" max="100" value="30" step="5">
+                <label>Runner Threads: <strong id="runner-val-display">100</strong></label>
+                <input type="range" id="slider-runners" min="10" max="500" value="100" step="10">
               </div>
               <div class="control-group">
                 <label>Resource:</label>
                 <select id="stress-item-select" class="form-select">
                   <option value="drinks">Drinks / Water</option>
                   <option value="snacks">Nutrition Snacks</option>
-                  <option value="meds">Meds & Energy Gels</option>
+                  <option value="meds">First Aid Medkit</option>
                 </select>
               </div>
               <div class="control-group checkbox-group">
@@ -812,7 +824,7 @@
           <select id="dispatch-item-select" class="form-select">
             <option value="drinks">Drinks / Water</option>
             <option value="snacks">Nutrition Snacks</option>
-            <option value="meds">Meds & Energy Gels</option>
+            <option value="meds">First Aid Medkit</option>
           </select>
         </div>
         <div class="form-group">
@@ -875,6 +887,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>

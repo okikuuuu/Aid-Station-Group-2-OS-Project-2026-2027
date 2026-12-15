@@ -213,15 +213,18 @@ class CentralVault:
             "meds": self.sem_meds
         }
         sem = sem_map.get(item)
-        if not sem:
+        if not sem or amount <= 0:
             return False
 
         with self.mutex:
             sem.release(amount=amount)
+            new_val = sem.get_value()
+            if new_val > self.initial_stocks.get(item, 0):
+                self.initial_stocks[item] = new_val
             self.sync_to_db()
             logger.log("SEMAPHORE", thread_name, "SEM_INCREMENT", 
-                       f"Vault semaphore '{item}' replenished by +{amount}. Total: {sem.get_value()}", "SUCCESS")
-            database.log_transaction("VAULT", item, amount, sem.get_value(), "VAULT_REPLENISH", thread_name, f"Replenished +{amount}x {item}")
+                       f"Vault semaphore '{item}' replenished by +{amount}. Total: {new_val}", "SUCCESS")
+            database.log_transaction("VAULT", item, amount, new_val, "VAULT_REPLENISH", thread_name, f"Replenished +{amount}x {item}")
             return True
 
     def get_state(self):
@@ -772,6 +775,12 @@ class SimulationRequestHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
         pass
 
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
+        super().end_headers()
+
     def send_json(self, data, status_code=200):
         body = json.dumps(data).encode("utf-8")
         self.send_response(status_code)
@@ -1085,9 +1094,19 @@ class SimulationRequestHandler(SimpleHTTPRequestHandler):
                 self.send_json({"error": "Unauthorized"}, 401)
                 return
             item = data.get("item")
-            amount = int(data.get("amount", 50))
+            try:
+                amount = int(data.get("amount", 50))
+            except (ValueError, TypeError):
+                self.send_json({"success": False, "message": "Amount must be a valid number"}, 400)
+                return
+            if amount <= 0:
+                self.send_json({"success": False, "message": "Amount must be greater than 0"}, 400)
+                return
             ok = sim.vault.deposit(item, amount, thread_name="StationD")
-            self.send_json({"success": ok, "new_balance": sim.vault.get_state()[item]})
+            if not ok:
+                self.send_json({"success": False, "message": "Invalid item"}, 400)
+                return
+            self.send_json({"success": True, "new_balance": sim.vault.get_state()[item]})
 
         # 8. Station D: Toggle Auto Dispatch Mode
         elif path == "/api/operator/toggle_auto":
@@ -1159,7 +1178,7 @@ def start_cloudflared_tunnel(port=5000):
                         print("\n" + "=" * 74)
                         print("🎉 MARATHON / RUNNING EVENT SYSTEM IS LIVE AND ONLINE!")
                         print("=" * 74)
-                        print("👉 PUBLIC SHARE LINK FOR WHATSAPP (STATION A, B, C, AND D):")
+                        print("👉 SHAREABLE PUBLIC LINK (STATION A, B, C, AND D):")
                         print(f"   {sim.public_url}")
                         print("=" * 74)
                         print(f"📍 Laptop Terminal: http://localhost:{port}")
